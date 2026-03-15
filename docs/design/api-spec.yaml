@@ -1,0 +1,474 @@
+openapi: 3.0.3
+info:
+  title: Biblioteca Personale API
+  version: "1.0.0"
+  description: |
+    REST API per gestire una collezione personale di libri.
+    - CRUD libri
+    - Ricerca per titolo/autore
+    - Stato di lettura (letto / da leggere)
+
+servers:
+  - url: https://api.example.com/api/v1
+    description: Production server
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+
+paths:
+  /books:
+    get:
+      summary: Lista libri
+      description: |
+        Restituisce una lista paginata di libri. Supporta filtro per titolo, autore e stato di lettura.
+      tags:
+        - Books
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/TitleFilter'
+        - $ref: '#/components/parameters/AuthorFilter'
+        - $ref: '#/components/parameters/ReadStatusFilter'
+      responses:
+        '200':
+          description: Lista paginata di libri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Crea un nuovo libro
+      description: Crea un nuovo libro nella collezione.
+      tags:
+        - Books
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookCreateRequest'
+      responses:
+        '201':
+          description: Libro creato
+          headers:
+            Location:
+              description: URL della risorsa appena creata
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /books/{bookId}:
+    parameters:
+      - name: bookId
+        in: path
+        required: true
+        description: ID del libro (UUID)
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Recupera il dettaglio di un libro
+      tags:
+        - Books
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Dettaglio libro
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      summary: Sostituisce un libro
+      description: Sostituisce tutti i campi del libro con i valori forniti.
+      tags:
+        - Books
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookUpdateRequest'
+      responses:
+        '200':
+          description: Libro aggiornato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      summary: Aggiorna parzialmente un libro
+      description: Aggiorna singoli campi del libro.
+      tags:
+        - Books
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookPatchRequest'
+      responses:
+        '200':
+          description: Libro aggiornato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      summary: Elimina un libro
+      description: Elimina il libro identificato dall'ID.
+      tags:
+        - Books
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '204':
+          description: Libro eliminato con successo
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  schemas:
+    BookBase:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        author:
+          type: string
+          maxLength: 255
+        publishedDate:
+          type: string
+          format: date
+          description: Data di pubblicazione (opzionale)
+        readStatus:
+          type: string
+          description: Stato di lettura
+          enum: ["TO_READ", "READ"]
+      required:
+        - title
+        - author
+
+    BookCreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BookBase'
+      description: Dati per creare un nuovo libro
+
+    BookUpdateRequest:
+      allOf:
+        - $ref: '#/components/schemas/BookBase'
+      description: Dati per sostituire un libro esistente
+
+    BookPatchRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        author:
+          type: string
+          maxLength: 255
+        publishedDate:
+          type: string
+          format: date
+        readStatus:
+          type: string
+          enum: ["TO_READ", "READ"]
+      additionalProperties: false
+
+    BookResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        author:
+          type: string
+        publishedDate:
+          type: string
+          format: date
+        readStatus:
+          type: string
+          enum: ["TO_READ", "READ"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - author
+        - readStatus
+        - createdAt
+        - updatedAt
+
+    BookSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        author:
+          type: string
+        readStatus:
+          type: string
+          enum: ["TO_READ", "READ"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - author
+        - readStatus
+        - createdAt
+
+    BookPageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookSummaryResponse'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        first:
+          type: boolean
+        last:
+          type: boolean
+      required:
+        - content
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - first
+        - last
+
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              code:
+                type: string
+              message:
+                type: string
+      required:
+        - type
+        - title
+        - status
+
+  parameters:
+    CorrelationIdHeader:
+      name: X-Correlation-ID
+      in: header
+      description: ID univoco per il tracciamento della richiesta
+      required: false
+      schema:
+        type: string
+        maxLength: 64
+
+    PageParam:
+      name: page
+      in: query
+      description: Numero di pagina (0-based)
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+
+    SizeParam:
+      name: size
+      in: query
+      description: Dimensione pagina (max 100)
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+    SortParam:
+      name: sort
+      in: query
+      description: Ordinamento (es. "createdAt,desc")
+      required: false
+      schema:
+        type: string
+
+    TitleFilter:
+      name: title
+      in: query
+      description: Filtra per titolo (match parziale, case-insensitive)
+      required: false
+      schema:
+        type: string
+        maxLength: 255
+
+    AuthorFilter:
+      name: author
+      in: query
+      description: Filtra per autore (match parziale, case-insensitive)
+      required: false
+      schema:
+        type: string
+        maxLength: 255
+
+    ReadStatusFilter:
+      name: readStatus
+      in: query
+      description: Filtra per stato di lettura
+      required: false
+      schema:
+        type: string
+        enum: ["TO_READ", "READ"]
+
+  responses:
+    BadRequest:
+      description: Richiesta non valida
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Unauthorized:
+      description: Non autorizzato
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Forbidden:
+      description: Accesso proibito
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: Risorsa non trovata
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Conflict:
+      description: Conflitto di stato
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    TooManyRequests:
+      description: Troppe richieste
+      headers:
+        X-Rate-Limit-Limit:
+          description: Limite richieste per finestra
+          schema:
+            type: integer
+        X-Rate-Limit-Remaining:
+          description: Richieste rimanenti
+          schema:
+            type: integer
+        X-Rate-Limit-Reset:
+          description: Timestamp unix del reset del contatore
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    InternalServerError:
+      description: Errore interno del server
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'

@@ -1,0 +1,11 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  datasource:
+    initialization-mode: never
+
+logging:
+  level:
+    root: INFO
+    org.springframework: INFO

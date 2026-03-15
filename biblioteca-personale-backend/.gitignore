@@ -1,0 +1,15 @@
+# Maven
+/target/
+/.mvn/
+/mvnw
+/mvnw.cmd
+
+# IntelliJ
+*.iml
+.idea/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
